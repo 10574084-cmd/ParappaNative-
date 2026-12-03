@@ -78,7 +78,7 @@ h2 { font-size: clamp(34px, 5vw, 54px); letter-spacing: -.06em; margin: 0; }
 canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
 .countdown { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10,12,22,.4); font-size: clamp(80px, 18vw, 160px); font-weight: 1000; color: var(--yellow); }
 .input-row { display: flex; justify-content: center; gap: 12px; margin-top: 18px; }
-.pad-key { width: 64px; height: 54px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-light); color: var(--ink); font-weight: 1000; font-size: 18px; transition: transform .15s ease, background .15s ease; }
+.pad-key { touch-action: manipulation; width: 64px; height: 54px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-light); color: var(--ink); font-weight: 1000; font-size: 18px; transition: transform .15s ease, background .15s ease; }
 .pad-key.active { background: var(--cyan); color: #1b2032; }
 .game-hint { text-align: center; color: var(--muted); font-size: 11px; }
 .result-screen { text-align: center; }
