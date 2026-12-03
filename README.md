@@ -25,7 +25,8 @@ Audio begins after pressing Start because browsers require a user gesture before
 - **Always COOL** — gives every registered hit the top timing rating.
 - **Unlock all test levels** — opens all prototype charts.
 - **Practice mode** — misses do not break the combo.
-- **Score multiplier** — changes the prototype score.
+- **Score multiplier** — changes the score earned by future hits.
+- **Starting score** — sets the score at the beginning of the next test session.
 
 These settings affect only this browser prototype.
 
@@ -33,7 +34,7 @@ These settings affect only this browser prototype.
 
 The public [PaRappaSource decompilation](https://github.com/cuckydev/PaRappaSource) is PlayStation-oriented C code. Its build instructions require disc data extracted from a user's own copy. The repository links PS1 system libraries and contains hard-coded overlay entry points for multiple scenes; most scene implementations are not present in its checked-in source tree. It therefore cannot simply be compiled into a web page.
 
-See [PORTING_STATUS.md](./PORTING_STATUS.md) for the current reverse-engineering findings and milestones.
+See [PORTING_STATUS.md](./PORTING_STATUS.md) for the current milestones and [docs/REVERSE_ENGINEERING.md](./docs/REVERSE_ENGINEERING.md) for the source-code findings.
 
 ## Asset policy
 
