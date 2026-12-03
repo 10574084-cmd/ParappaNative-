@@ -1,0 +1,337 @@
+const screens = ["title-screen", "levels-screen", "cheats-screen", "game-screen", "results-screen"];
+const stageData = [
+  { name: "Session 01", detail: "Basic timing", bpm: 96, pattern: ["A", "S", "D", "F", "A", "D", "S", "F"] },
+  { name: "Session 02", detail: "Off-beat practice", bpm: 104, pattern: ["A", "A", "S", "D", "S", "F", "D", "F"] },
+  { name: "Session 03", detail: "Short phrases", bpm: 112, pattern: ["D", "S", "A", "S", "F", "D", "F", "A"] },
+  { name: "Session 04", detail: "Fast response", bpm: 120, pattern: ["F", "D", "S", "A", "D", "F", "A", "S"] },
+  { name: "Session 05", detail: "Mixed rhythm", bpm: 126, pattern: ["S", "F", "A", "D", "F", "A", "D", "S"] },
+  { name: "Session 06", detail: "Final timing test", bpm: 132, pattern: ["A", "D", "F", "S", "A", "F", "S", "D"] }
+];
+const saveKey = "parappa-native-prototype-v1";
+const saved = JSON.parse(localStorage.getItem(saveKey) || "{}");
+const settings = {
+  alwaysCool: false,
+  unlockAll: false,
+  practice: false,
+  multiplier: 1,
+  unlocked: Math.max(1, Number(saved.unlocked) || 1)
+};
+
+const $ = (selector) => document.querySelector(selector);
+const canvas = $("#game-canvas");
+const ctx = canvas.getContext("2d");
+let audioContext = null;
+let runtime = null;
+let previousStage = 0;
+let lastFrame = 0;
+
+function showScreen(id) {
+  for (const screen of screens) $("#" + screen).hidden = screen !== id;
+}
+
+function updateSettingsUI() {
+  $("#cheat-cool").checked = settings.alwaysCool;
+  $("#cheat-unlock").checked = settings.unlockAll;
+  $("#cheat-practice").checked = settings.practice;
+  $("#score-multiplier").value = String(settings.multiplier);
+}
+
+function buildLevelList() {
+  const list = $("#level-list");
+  list.replaceChildren();
+  stageData.forEach((stage, index) => {
+    const unlocked = settings.unlockAll || index < settings.unlocked;
+    const button = document.createElement("button");
+    button.className = "level-card";
+    button.disabled = !unlocked;
+    button.innerHTML = "<strong>" + stage.name + "</strong><span>" + stage.detail + " · " + stage.bpm + " BPM" + (unlocked ? "" : " · Locked") + "</span>";
+    button.addEventListener("click", () => startGame(index, false));
+    list.append(button);
+  });
+}
+
+function getAudio() {
+  const AudioCtor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtor) throw new Error("This browser does not support Web Audio.");
+  if (!audioContext) audioContext = new AudioCtor();
+  return audioContext;
+}
+
+function toneAt(time, frequency, duration = 0.055, volume = 0.045) {
+  if (!audioContext) return;
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(frequency, time);
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.exponentialRampToValueAtTime(volume, time + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start(time);
+  oscillator.stop(time + duration + 0.01);
+}
+
+class RhythmRuntime {
+  constructor(stageIndex) {
+    this.stageIndex = stageIndex;
+    this.stage = stageData[stageIndex];
+    this.beat = 60 / this.stage.bpm;
+    this.startAt = 0;
+    this.step = 0;
+    this.score = 0;
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.hits = 0;
+    this.misses = 0;
+    this.feedback = "GET READY";
+    this.feedbackUntil = 0;
+    this.done = false;
+    this.handled = new Set();
+    this.lastHitKey = "";
+  }
+
+  async begin() {
+    const audio = getAudio();
+    await audio.resume();
+    this.startAt = audio.currentTime + 1.1;
+    for (let i = 0; i < this.stage.pattern.length; i++) {
+      const t = this.startAt + i * this.beat;
+      toneAt(t, 580, 0.045, 0.035);
+      toneAt(t + this.beat * 0.5, 300, 0.035, 0.012);
+    }
+    this.feedback = "LISTEN";
+    $("#countdown").hidden = false;
+    const countdownStart = performance.now();
+    const updateCountdown = () => {
+      const left = this.startAt - audio.currentTime;
+      $("#countdown").textContent = left > this.beat * 2 ? "3" : left > this.beat ? "2" : left > 0 ? "1" : "";
+      if (left > 0) requestAnimationFrame(updateCountdown);
+      else $("#countdown").hidden = true;
+    };
+    void countdownStart;
+    requestAnimationFrame(updateCountdown);
+  }
+
+  get targetTime() {
+    return this.startAt + this.step * this.beat;
+  }
+
+  press(key) {
+    if (this.done || !audioContext || this.step >= this.stage.pattern.length) return;
+    const expected = this.stage.pattern[this.step];
+    if (key !== expected) {
+      this.feedback = "WRONG KEY";
+      this.feedbackUntil = audioContext.currentTime + 0.42;
+      return;
+    }
+    if (this.handled.has(this.step)) return;
+    const delta = audioContext.currentTime - this.targetTime;
+    const absolute = Math.abs(delta);
+    const rating = settings.alwaysCool ? "COOL" :
+      absolute <= 0.105 ? "COOL" :
+      absolute <= 0.19 ? "GOOD" :
+      absolute <= 0.29 ? "BAD" : "MISS";
+
+    this.handled.add(this.step);
+    this.lastHitKey = key;
+    this.feedback = rating;
+    this.feedbackUntil = audioContext.currentTime + 0.48;
+    if (rating === "MISS") {
+      this.misses++;
+      if (!settings.practice) this.combo = 0;
+    } else {
+      const base = rating === "COOL" ? 1000 : rating === "GOOD" ? 700 : 300;
+      this.score += Math.round(base * settings.multiplier);
+      this.hits++;
+      this.combo++;
+      this.maxCombo = Math.max(this.maxCombo, this.combo);
+    }
+    this.updateStats();
+  }
+
+  update() {
+    if (this.done || !audioContext || audioContext.currentTime < this.startAt) return;
+    const now = audioContext.currentTime;
+    while (this.step < this.stage.pattern.length && now > this.targetTime + 0.30) {
+      if (!this.handled.has(this.step)) {
+        this.handled.add(this.step);
+        this.misses++;
+        if (!settings.practice) this.combo = 0;
+        this.feedback = "MISS";
+        this.feedbackUntil = now + 0.25;
+        this.updateStats();
+      }
+      this.step++;
+    }
+    if (this.step >= this.stage.pattern.length && now > this.startAt + this.stage.pattern.length * this.beat + 0.45) {
+      this.finish();
+    }
+  }
+
+  updateStats() {
+    $("#score-value").textContent = String(this.score).padStart(6, "0");
+    $("#combo-value").textContent = String(this.combo);
+  }
+
+  finish() {
+    if (this.done) return;
+    this.done = true;
+    if (!settings.unlockAll && this.stageIndex + 1 === settings.unlocked && this.stageIndex < stageData.length - 1) {
+      settings.unlocked++;
+      persist();
+    }
+    const rating = this.hits >= 7 ? "COOL!" : this.hits >= 5 ? "GOOD JOB!" : this.hits >= 3 ? "KEEP GOING!" : "PRACTICE MAKES PROGRESS";
+    $("#result-rating").textContent = rating;
+    $("#result-score").textContent = String(this.score).padStart(6, "0");
+    $("#result-summary").textContent = this.hits + " successful hits · " + this.misses + " misses · best combo " + this.maxCombo + ".";
+    showScreen("results-screen");
+  }
+}
+
+function persist() {
+  localStorage.setItem(saveKey, JSON.stringify({ unlocked: settings.unlocked }));
+}
+
+function startGame(stageIndex, practice) {
+  previousStage = stageIndex;
+  if (practice) settings.practice = true;
+  $("#stage-title").textContent = stageData[stageIndex].name;
+  $("#score-value").textContent = "000000";
+  $("#combo-value").textContent = "0";
+  runtime = new RhythmRuntime(stageIndex);
+  showScreen("game-screen");
+  drawFrame(0);
+  runtime.begin().catch((error) => {
+    $("#result-rating").textContent = "AUDIO UNAVAILABLE";
+    $("#result-score").textContent = "—";
+    $("#result-summary").textContent = error.message + " Try a recent browser and press START again.";
+    showScreen("results-screen");
+  });
+}
+
+function drawFrame(timestamp) {
+  requestAnimationFrame(drawFrame);
+  const dt = Math.min(0.05, (timestamp - lastFrame) / 1000 || 0);
+  lastFrame = timestamp;
+  if (!runtime || $("#game-screen").hidden) return;
+  runtime.update();
+  const width = canvas.width, height = canvas.height;
+  const gradient = ctx.createLinearGradient(0, 0, width, height);
+  gradient.addColorStop(0, "#20294a");
+  gradient.addColorStop(1, "#101528");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "rgba(104,226,209,.08)";
+  for (let i = 0; i < 14; i++) {
+    const x = (i * 91 + 20) % width;
+    const h = 90 + (i * 37) % 160;
+    ctx.fillRect(x, height - h, 48, h);
+  }
+  ctx.fillStyle = "#ffd86b";
+  ctx.font = "900 22px system-ui";
+  ctx.fillText("CALL & RESPONSE", 46, 54);
+  ctx.fillStyle = "#a5aec9";
+  ctx.font = "700 13px system-ui";
+  ctx.fillText(runtime.stage.name.toUpperCase() + "  ·  " + runtime.stage.bpm + " BPM", 47, 79);
+
+  const now = audioContext ? audioContext.currentTime : 0;
+  const started = audioContext && now >= runtime.startAt;
+  const cue = started && runtime.step < runtime.stage.pattern.length ? runtime.stage.pattern[runtime.step] : "♪";
+  const pulse = started ? (Math.sin(now * Math.PI * 2 / runtime.beat) + 1) / 2 : 0;
+  const radius = 92 + pulse * 9;
+  ctx.beginPath();
+  ctx.arc(width / 2, 245, radius + 28, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(104,226,209,.24)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(width / 2, 245, radius, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffd86b";
+  ctx.fill();
+  ctx.fillStyle = "#20233a";
+  ctx.font = "1000 100px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(cue, width / 2, 250);
+  ctx.textAlign = "start";
+  ctx.textBaseline = "alphabetic";
+
+  const feedback = started && now < runtime.feedbackUntil ? runtime.feedback : started ? "YOUR TURN" : "GET READY";
+  ctx.textAlign = "center";
+  ctx.fillStyle = feedback === "COOL" ? "#68e2d1" : feedback === "MISS" ? "#ff805a" : "#f8f7f2";
+  ctx.font = "1000 28px system-ui";
+  ctx.fillText(feedback, width / 2, 420);
+  ctx.textAlign = "start";
+
+  const progress = Math.min(1, runtime.step / runtime.stage.pattern.length);
+  ctx.fillStyle = "rgba(255,255,255,.12)";
+  ctx.fillRect(48, 476, width - 96, 8);
+  ctx.fillStyle = "#68e2d1";
+  ctx.fillRect(48, 476, (width - 96) * progress, 8);
+
+  const keys = ["A", "S", "D", "F"];
+  keys.forEach((key, i) => {
+    const x = 320 + i * 88;
+    ctx.fillStyle = key === cue ? "#ff805a" : "#303955";
+    ctx.beginPath();
+    ctx.roundRect(x, 498, 62, 28, 8);
+    ctx.fill();
+    ctx.fillStyle = "#f8f7f2";
+    ctx.textAlign = "center";
+    ctx.font = "900 13px system-ui";
+    ctx.fillText(key, x + 31, 517);
+  });
+  ctx.textAlign = "start";
+  void dt;
+}
+
+function handleKey(key) {
+  const normalized = key.toUpperCase();
+  if (["A", "S", "D", "F"].includes(normalized) && runtime && !$("#game-screen").hidden) {
+    runtime.press(normalized);
+    const button = document.querySelector('[data-key="' + normalized + '"]');
+    if (button) {
+      button.classList.add("active");
+      setTimeout(() => button.classList.remove("active"), 100);
+    }
+  }
+}
+
+document.addEventListener("keydown", (event) => {
+  const map = { ArrowLeft: "A", ArrowDown: "S", ArrowUp: "D", ArrowRight: "F" };
+  const key = map[event.key] || event.key;
+  if (["ArrowLeft", "ArrowDown", "ArrowUp", "ArrowRight"].includes(event.key)) event.preventDefault();
+  handleKey(key);
+});
+
+document.querySelectorAll("[data-key]").forEach((button) => {
+  button.addEventListener("click", () => handleKey(button.dataset.key));
+});
+
+document.querySelectorAll("[data-action]").forEach((button) => {
+  button.addEventListener("click", () => {
+    switch (button.dataset.action) {
+      case "start": settings.practice = false; startGame(0, false); break;
+      case "practice": settings.practice = true; startGame(0, true); break;
+      case "levels": buildLevelList(); showScreen("levels-screen"); break;
+      case "cheats": updateSettingsUI(); showScreen("cheats-screen"); break;
+      case "home": showScreen("title-screen"); break;
+      case "quit": showScreen("title-screen"); break;
+      case "replay": startGame(previousStage, settings.practice); break;
+    }
+  });
+});
+
+$("#cheat-cool").addEventListener("change", (event) => settings.alwaysCool = event.target.checked);
+$("#cheat-unlock").addEventListener("change", (event) => {
+  settings.unlockAll = event.target.checked;
+  buildLevelList();
+});
+$("#cheat-practice").addEventListener("change", (event) => settings.practice = event.target.checked);
+$("#score-multiplier").addEventListener("change", (event) => settings.multiplier = Number(event.target.value));
+
+updateSettingsUI();
+buildLevelList();
+showScreen("title-screen");
