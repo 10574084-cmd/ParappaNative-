@@ -49,5 +49,5 @@ This public repository is for original browser code and assets that can be redis
 - JavaScript modules
 - Canvas 2D
 - Web Audio API
-- Local TIM image decoding
+- Local TIM decoding and INT resource extraction
 - GitHub Actions + GitHub Pages
