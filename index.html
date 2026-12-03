@@ -31,6 +31,7 @@
             <button class="button button-secondary" data-action="practice">PRACTICE MODE</button>
             <button class="button button-ghost" data-action="cheats">CHEATS</button>
             <button class="button button-secondary" data-action="asset-lab">ASSET LAB</button>
+            <button class="button button-secondary" data-action="disc-inspector">DISC BROWSER</button>
           </div>
           <p class="microcopy">Keyboard: A · S · D · F &nbsp; / &nbsp; Arrows &nbsp; / &nbsp; Gamepad</p>
         </div>
@@ -92,6 +93,34 @@
           <canvas id="tim-canvas" width="1" height="1" aria-label="Decoded TIM image preview"></canvas>
         </div>
         <p class="microcopy">Supports standard uncompressed 4-bit, 8-bit, 15-bit and 24-bit TIM images, including TIM records in type-1 .INT blocks. It does not extract files from .BIN / .ISO disc images or decode VAB audio, STR video, mixed TIMs or compressed TIM variants.</p>
+      </section>
+
+      <section id="disc-inspector-screen" class="screen panel-screen disc-screen" hidden>
+        <div class="panel-heading">
+          <div><p class="eyebrow">Local disc analysis</p><h2>Disc browser</h2></div>
+          <button class="button button-ghost" data-action="home">← BACK</button>
+        </div>
+        <p class="hero-subtitle">Choose the BIN or ISO file already on your device. The browser reads only the volume descriptor and directory sectors needed to list the disc structure. It does not upload the image, put it in GitHub Pages, or copy its contents to the public repository.</p>
+        <div class="disc-toolbar">
+          <label class="button button-primary file-picker">OPEN LOCAL BIN / ISO
+            <input id="disc-file" type="file" accept=".bin,.iso,.img,application/octet-stream">
+          </label>
+          <label class="disc-filter-label">FILTER PATHS
+            <input id="disc-filter" type="search" placeholder="S0, COMMON.INT, STAGE1..." disabled>
+          </label>
+        </div>
+        <p id="disc-status" class="asset-status" role="status" aria-live="polite">No disc image loaded. Select a local BIN or ISO file to inspect its directory index.</p>
+        <div id="disc-summary" class="disc-summary" hidden></div>
+        <p id="disc-results-count" class="microcopy"></p>
+        <div class="disc-table-wrap">
+          <table class="disc-table">
+            <thead><tr><th>PATH</th><th>TYPE</th><th>SIZE</th><th>LOGICAL SECTOR</th></tr></thead>
+            <tbody id="disc-file-rows">
+              <tr><td colspan="4" class="disc-empty">Select a local disc image to display its file index.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="microcopy">This is a read-only ISO 9660 directory inventory. It does not yet extract BIN/ISO files, decode XA/STR audio or video, or perform a full executable decompilation.</p>
       </section>
 
       <section id="game-screen" class="screen game-screen" hidden>
