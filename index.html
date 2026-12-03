@@ -30,6 +30,7 @@
             <button class="button button-secondary" data-action="levels">LEVEL SELECT</button>
             <button class="button button-secondary" data-action="practice">PRACTICE MODE</button>
             <button class="button button-ghost" data-action="cheats">CHEATS</button>
+            <button class="button button-secondary" data-action="asset-lab">ASSET LAB</button>
           </div>
           <p class="microcopy">Keyboard: A · S · D · F &nbsp; / &nbsp; Arrows &nbsp; / &nbsp; Gamepad</p>
         </div>
@@ -67,6 +68,27 @@
           <div class="cheat-row score-row"><span><strong>Starting score</strong><small>Set the score at the beginning of the next session.</small></span><input id="score-start" type="number" min="0" max="999999" step="1000" value="0" inputmode="numeric"></div>
         </div>
         <p class="microcopy">Cheats only affect this prototype runtime. They do not modify a retail game save.</p>
+      </section>
+
+      <section id="asset-lab-screen" class="screen panel-screen asset-screen" hidden>
+        <div class="panel-heading">
+          <div><p class="eyebrow">Local asset inspection</p><h2>TIM asset lab</h2></div>
+          <button class="button button-ghost" data-action="home">← BACK</button>
+        </div>
+        <p class="hero-subtitle">Open one uncompressed PlayStation .TIM image from your device. It is decoded in this browser tab only; the file is not uploaded or added to the public repository.</p>
+        <div class="asset-toolbar">
+          <label class="button button-primary file-picker">OPEN LOCAL TIM
+            <input id="tim-file" type="file" accept=".tim,application/octet-stream">
+          </label>
+          <label class="palette-picker">PALETTE INDEX
+            <input id="tim-palette-index" type="number" min="0" step="1" value="0" inputmode="numeric">
+          </label>
+        </div>
+        <p id="tim-status" class="asset-status" role="status" aria-live="polite">Choose a .TIM file to inspect its image and palette.</p>
+        <div class="tim-preview-frame">
+          <canvas id="tim-canvas" width="1" height="1" aria-label="Decoded TIM image preview"></canvas>
+        </div>
+        <p class="microcopy">Supports standard uncompressed 4-bit, 8-bit, 15-bit and 24-bit TIM images. It does not extract files from .BIN or .ISO images, or decode game audio, video, mixed TIMs or compressed TIM variants.</p>
       </section>
 
       <section id="game-screen" class="screen game-screen" hidden>
