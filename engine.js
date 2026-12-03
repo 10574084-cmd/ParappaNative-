@@ -3,6 +3,7 @@ import { stageData, validateChartSet } from "./charts.js";
 import { parseTim } from "./tim-decoder.js";
 import { parseIntContainer } from "./int-parser.js";
 import { inspectDiscImage } from "./disc-reader.js";
+import { parsePsxExeHeader } from "./psx-exe.js";
 
 if (!validateChartSet(stageData)) throw new Error("Invalid rhythm chart data.");
 const screens = ["title-screen", "levels-screen", "cheats-screen", "asset-lab-screen", "disc-inspector-screen", "game-screen", "results-screen"];
@@ -364,6 +365,75 @@ function formatDiscBytes(value) {
   return (value / (1024 * 1024 * 1024)).toFixed(2) + " GiB";
 }
 
+
+function formatHex(value) {
+  return "0x" + value.toString(16).toUpperCase().padStart(8, "0");
+}
+
+async function inspectBootExecutable() {
+  $("#exe-meta-panel").hidden = false;
+  $("#exe-meta-status").textContent = "Reading the local SYSTEM.CNF boot path…";
+  $("#exe-meta-status").className = "asset-status";
+
+  try {
+    const systemConfig = discInventory.files.find(entry =>
+      !entry.isDirectory && entry.name.toUpperCase() === "SYSTEM.CNF"
+    );
+    if (!systemConfig) {
+      throw new Error("SYSTEM.CNF was not found in the ISO directory.");
+    }
+
+    const configBytes = await discInventory.readFilePrefix(systemConfig, 4096);
+    const configText = new TextDecoder("ascii").decode(configBytes);
+    const bootMatch = configText.match(/BOOT\s*=\s*cdrom:\s*([^\r\n]+)/i);
+    if (!bootMatch) {
+      throw new Error("SYSTEM.CNF does not contain a recognizable BOOT=cdrom entry.");
+    }
+
+    const bootPath = bootMatch[1]
+      .trim()
+      .replace(/^["']|["']$/g, "")
+      .replace(/;\d+$/i, "")
+      .replace(/^[\\/]+/, "")
+      .replace(/\\/g, "/")
+      .toUpperCase();
+
+    const bootName = bootPath.split("/").pop();
+    const executable = discInventory.files.find(entry =>
+      !entry.isDirectory &&
+      (entry.path.toUpperCase() === bootPath || entry.name.toUpperCase() === bootName)
+    );
+    if (!executable) {
+      throw new Error("The boot file named by SYSTEM.CNF was not found in the directory index.");
+    }
+
+    const header = await discInventory.readFilePrefix(executable, 2048);
+    const metadata = parsePsxExeHeader(header, executable.size);
+    const lines = [
+      "File: " + executable.path,
+      "Initial PC: " + formatHex(metadata.pc0),
+      "Initial GP: " + formatHex(metadata.gp0),
+      "RAM load address: " + formatHex(metadata.loadAddress),
+      "Image size: " + metadata.imageSize.toLocaleString() + " bytes",
+      "Image end address: " + formatHex(metadata.imageEndAddress),
+      "BSS start: " + formatHex(metadata.bssAddress),
+      "BSS size: " + metadata.bssSize.toLocaleString() + " bytes",
+      "Stack pointer: " + formatHex(metadata.stackPointer),
+      "File payload length matches header: " + (metadata.payloadSizeMatches === null ? "not checked" : metadata.payloadSizeMatches ? "yes" : "no"),
+      "Region marker present: " + (metadata.regionMarkerPresent ? "yes" : "no"),
+      "",
+      "Only the 2048-byte header was read. No executable instructions or payload bytes were copied or displayed."
+    ];
+    $("#exe-meta-output").textContent = lines.join("\n");
+    $("#exe-meta-status").textContent = "PS-X EXE header recognized. Metadata only.";
+    $("#exe-meta-status").className = "asset-status success";
+  } catch (error) {
+    $("#exe-meta-output").textContent = "";
+    $("#exe-meta-status").textContent = error.message;
+    $("#exe-meta-status").className = "asset-status";
+  }
+}
+
 function renderDiscInventory() {
   if (!discInventory) return;
 
@@ -440,6 +510,7 @@ $("#disc-file").addEventListener("change", async (event) => {
       "Disc index ready · " + file.name + " · LOCAL ONLY · no disc contents were uploaded or copied.";
     $("#disc-status").className = "asset-status success";
     renderDiscInventory();
+    await inspectBootExecutable();
   } catch (error) {
     $("#disc-status").textContent = file.name + " · " + error.message;
     $("#disc-status").className = "asset-status error";
