@@ -2,9 +2,10 @@ import { judgeTiming, normalizeStartingScore, readGamepadInputs } from "./rhythm
 import { stageData, validateChartSet } from "./charts.js";
 import { parseTim } from "./tim-decoder.js";
 import { parseIntContainer } from "./int-parser.js";
+import { inspectDiscImage } from "./disc-reader.js";
 
 if (!validateChartSet(stageData)) throw new Error("Invalid rhythm chart data.");
-const screens = ["title-screen", "levels-screen", "cheats-screen", "asset-lab-screen", "game-screen", "results-screen"];
+const screens = ["title-screen", "levels-screen", "cheats-screen", "asset-lab-screen", "disc-inspector-screen", "game-screen", "results-screen"];
 
 const saveKey = "parappa-native-prototype-v1";
 const saved = JSON.parse(localStorage.getItem(saveKey) || "{}");
@@ -28,6 +29,7 @@ let pressedGamepadButtons = new Set();
 let loadedTimBuffer = null;
 let loadedTimName = "";
 let loadedTimImages = [];
+let discInventory = null;
 
 function showScreen(id) {
   for (const screen of screens) $("#" + screen).hidden = screen !== id;
@@ -339,6 +341,7 @@ document.querySelectorAll("[data-action]").forEach((button) => {
       case "levels": buildLevelList(); showScreen("levels-screen"); break;
       case "cheats": updateSettingsUI(); showScreen("cheats-screen"); break;
       case "asset-lab": showScreen("asset-lab-screen"); break;
+      case "disc-inspector": showScreen("disc-inspector-screen"); break;
       case "home": showScreen("title-screen"); break;
       case "quit": showScreen("title-screen"); break;
       case "replay": startGame(previousStage, settings.practice); break;
@@ -352,6 +355,106 @@ $("#cheat-unlock").addEventListener("change", (event) => {
   buildLevelList();
 });
 $("#cheat-practice").addEventListener("change", (event) => settings.practice = event.target.checked);
+
+
+function formatDiscBytes(value) {
+  if (value < 1024) return value + " B";
+  if (value < 1024 * 1024) return (value / 1024).toFixed(1) + " KiB";
+  if (value < 1024 * 1024 * 1024) return (value / (1024 * 1024)).toFixed(1) + " MiB";
+  return (value / (1024 * 1024 * 1024)).toFixed(2) + " GiB";
+}
+
+function renderDiscInventory() {
+  if (!discInventory) return;
+
+  const query = $("#disc-filter").value.trim().toUpperCase();
+  const matches = discInventory.files.filter(entry => entry.path.toUpperCase().includes(query));
+  const shown = matches.slice(0, 300);
+  const body = $("#disc-file-rows");
+  body.replaceChildren();
+
+  if (shown.length === 0) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 4;
+    cell.className = "disc-empty";
+    cell.textContent = "No paths match this filter.";
+    row.append(cell);
+    body.append(row);
+  } else {
+    for (const entry of shown) {
+      const row = document.createElement("tr");
+      const pathCell = document.createElement("td");
+      const typeCell = document.createElement("td");
+      const sizeCell = document.createElement("td");
+      const sectorCell = document.createElement("td");
+
+      pathCell.className = "disc-path";
+      pathCell.textContent = entry.path;
+      typeCell.textContent = entry.isDirectory ? "DIRECTORY" : (entry.extension || "FILE");
+      sizeCell.textContent = entry.isDirectory ? "—" : formatDiscBytes(entry.size);
+      sectorCell.textContent = String(entry.extentLba);
+
+      row.append(pathCell, typeCell, sizeCell, sectorCell);
+      body.append(row);
+    }
+  }
+
+  $("#disc-results-count").textContent =
+    "Showing " + shown.length + " of " + matches.length + " matching entries · " +
+    discInventory.totalEntries + " total entries indexed. Search to narrow the list.";
+
+  const counts = discInventory.countsByExtension;
+  const summary = [
+    "Volume: " + discInventory.volumeLabel,
+    "Image: " + formatDiscBytes(discInventory.totalBytes),
+    "Sector format: " + discInventory.sectorSize + " bytes · " + discInventory.sectorMode,
+    "Data-track start: sector " + discInventory.basePhysicalSector,
+    "Files: " + discInventory.fileCount,
+    "Directories: " + discInventory.directoryCount,
+    "INT: " + (counts.INT || 0),
+    "STR: " + (counts.STR || 0),
+    "XA: " + (counts.XA || 0)
+  ];
+  $("#disc-summary").textContent = summary.join("  ·  ");
+  $("#disc-summary").hidden = false;
+}
+
+$("#disc-file").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  discInventory = null;
+  $("#disc-summary").hidden = true;
+  $("#disc-filter").disabled = true;
+  $("#disc-filter").value = "";
+  $("#disc-file-rows").replaceChildren();
+  $("#disc-status").textContent =
+    "Scanning " + file.name + " locally… reading only ISO descriptors and directory sectors. The full image is not loaded into memory or uploaded.";
+  $("#disc-status").className = "asset-status";
+
+  try {
+    discInventory = await inspectDiscImage(file);
+    $("#disc-filter").disabled = false;
+    $("#disc-status").textContent =
+      "Disc index ready · " + file.name + " · LOCAL ONLY · no disc contents were uploaded or copied.";
+    $("#disc-status").className = "asset-status success";
+    renderDiscInventory();
+  } catch (error) {
+    $("#disc-status").textContent = file.name + " · " + error.message;
+    $("#disc-status").className = "asset-status error";
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 4;
+    cell.className = "disc-empty";
+    cell.textContent = "Could not index this image. Check that it is a supported BIN/ISO disc image.";
+    row.append(cell);
+    $("#disc-file-rows").replaceChildren(row);
+    $("#disc-results-count").textContent = "";
+  }
+});
+
+$("#disc-filter").addEventListener("input", renderDiscInventory);
 
 async function loadTimFile(file) {
   if (!file) return;
