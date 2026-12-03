@@ -98,5 +98,5 @@ test("rejects truncated headers, payloads, invalid TIM lengths and missing termi
   assert.throws(() => parseIntContainer(concat(headerOnly, new Uint8Array(2048), makeTerminator())), /invalid length/i);
   assert.throws(() => parseIntContainer(concat(makeBlock(1, [makeTim15()]))), /terminator/i);
   const truncated = makeBlock(1, [makeTim15()]).slice(0, 8300);
-  assert.throws(() => parseIntContainer(concat(truncated, makeTerminator())), /truncated/i);
+  assert.throws(() => parseIntContainer(truncated), /truncated/i);
 });
