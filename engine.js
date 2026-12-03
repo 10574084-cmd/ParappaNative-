@@ -94,7 +94,7 @@ class RhythmRuntime {
   async begin() {
     const audio = getAudio();
     await audio.resume();
-    this.startAt = audio.currentTime + 1.1;
+    this.startAt = audio.currentTime + 3.0;
     for (let i = 0; i < this.stage.pattern.length; i++) {
       const t = this.startAt + i * this.beat;
       toneAt(t, 580, 0.045, 0.035);
@@ -102,14 +102,12 @@ class RhythmRuntime {
     }
     this.feedback = "LISTEN";
     $("#countdown").hidden = false;
-    const countdownStart = performance.now();
     const updateCountdown = () => {
       const left = this.startAt - audio.currentTime;
-      $("#countdown").textContent = left > this.beat * 2 ? "3" : left > this.beat ? "2" : left > 0 ? "1" : "";
+      $("#countdown").textContent = left > 2 ? "3" : left > 1 ? "2" : left > 0 ? "1" : "";
       if (left > 0) requestAnimationFrame(updateCountdown);
       else $("#countdown").hidden = true;
     };
-    void countdownStart;
     requestAnimationFrame(updateCountdown);
   }
 
@@ -201,7 +199,6 @@ function startGame(stageIndex, practice) {
   $("#combo-value").textContent = "0";
   runtime = new RhythmRuntime(stageIndex);
   showScreen("game-screen");
-  drawFrame(0);
   runtime.begin().catch((error) => {
     $("#result-rating").textContent = "AUDIO UNAVAILABLE";
     $("#result-score").textContent = "—";
@@ -335,3 +332,4 @@ $("#score-multiplier").addEventListener("change", (event) => settings.multiplier
 updateSettingsUI();
 buildLevelList();
 showScreen("title-screen");
+requestAnimationFrame(drawFrame);
