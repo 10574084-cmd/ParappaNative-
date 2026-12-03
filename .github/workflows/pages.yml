@@ -29,6 +29,7 @@ jobs:
           node --check engine.js
           node --check rhythm-core.js
           node --check charts.js
+          node --check tim-decoder.js
 
       - name: Run rhythm-core tests
         run: node --test
