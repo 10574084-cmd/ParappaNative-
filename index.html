@@ -72,23 +72,26 @@
 
       <section id="asset-lab-screen" class="screen panel-screen asset-screen" hidden>
         <div class="panel-heading">
-          <div><p class="eyebrow">Local asset inspection</p><h2>TIM asset lab</h2></div>
+          <div><p class="eyebrow">Local asset inspection</p><h2>Asset lab</h2></div>
           <button class="button button-ghost" data-action="home">← BACK</button>
         </div>
-        <p class="hero-subtitle">Open one uncompressed PlayStation .TIM image from your device. It is decoded in this browser tab only; the file is not uploaded or added to the public repository.</p>
+        <p class="hero-subtitle">Open one PlayStation .TIM image or an extracted PaRappaSource-style .INT resource file from your device. It is decoded in this browser tab only; the file is not uploaded or added to the public repository.</p>
         <div class="asset-toolbar">
-          <label class="button button-primary file-picker">OPEN LOCAL TIM
-            <input id="tim-file" type="file" accept=".tim,application/octet-stream">
+          <label class="button button-primary file-picker">OPEN LOCAL TIM / INT
+            <input id="tim-file" type="file" accept=".tim,.int,application/octet-stream">
+          </label>
+          <label class="image-picker">IMAGE
+            <select id="tim-image-index" disabled><option value="0">No images loaded</option></select>
           </label>
           <label class="palette-picker">PALETTE INDEX
             <input id="tim-palette-index" type="number" min="0" step="1" value="0" inputmode="numeric">
           </label>
         </div>
-        <p id="tim-status" class="asset-status" role="status" aria-live="polite">Choose a .TIM file to inspect its image and palette.</p>
+        <p id="tim-status" class="asset-status" role="status" aria-live="polite">Choose a .TIM file or .INT resource container to inspect local textures.</p>
         <div class="tim-preview-frame">
           <canvas id="tim-canvas" width="1" height="1" aria-label="Decoded TIM image preview"></canvas>
         </div>
-        <p class="microcopy">Supports standard uncompressed 4-bit, 8-bit, 15-bit and 24-bit TIM images. It does not extract files from .BIN or .ISO images, or decode game audio, video, mixed TIMs or compressed TIM variants.</p>
+        <p class="microcopy">Supports standard uncompressed 4-bit, 8-bit, 15-bit and 24-bit TIM images, including TIM records in type-1 .INT blocks. It does not extract files from .BIN / .ISO disc images or decode VAB audio, STR video, mixed TIMs or compressed TIM variants.</p>
       </section>
 
       <section id="game-screen" class="screen game-screen" hidden>
