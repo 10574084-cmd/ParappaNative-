@@ -313,6 +313,38 @@ export async function inspectDiscImage(blob) {
     return blocks.subarray(0, wanted).slice();
   }
 
+  /**
+   * Read one selected disc file into local memory in bounded sector batches.
+   * The source image remains a File/Blob and is never uploaded or copied.
+   */
+  async function readFile(entry, maxBytes = 128 * 1024 * 1024) {
+    if (!entry || entry.isDirectory) throw new TypeError("Select a file entry, not a directory.");
+    if (entry.multiExtent || entry.interleaved) throw new Error("This file uses an unsupported extent layout.");
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 128 * 1024 * 1024) {
+      throw new RangeError("The local extraction limit must be between 1 byte and 128 MiB.");
+    }
+    if (entry.size > maxBytes) {
+      throw new RangeError("This file is larger than the local 128 MiB preview limit.");
+    }
+    if (entry.size === 0) return new Uint8Array();
+
+    const output = new Uint8Array(entry.size);
+    const totalBlocks = Math.ceil(entry.size / LOGICAL_BLOCK_SIZE);
+    const blocksPerChunk = Math.ceil(MAX_DIRECTORY_BYTES / LOGICAL_BLOCK_SIZE);
+    let copied = 0;
+
+    for (let blockOffset = 0; blockOffset < totalBlocks; blockOffset += blocksPerChunk) {
+      const count = Math.min(blocksPerChunk, totalBlocks - blockOffset);
+      const chunk = await readLogicalBlocks(entry.extentLba + blockOffset, count);
+      const copyLength = Math.min(chunk.byteLength, entry.size - copied);
+      output.set(chunk.subarray(0, copyLength), copied);
+      copied += copyLength;
+    }
+
+    if (copied !== entry.size) throw new Error("The selected disc file could not be read completely.");
+    return output;
+  }
+
   return {
     volumeLabel,
     sectorSize,
@@ -325,6 +357,7 @@ export async function inspectDiscImage(blob) {
     fileCount: files.length - directoryCount,
     countsByExtension,
     files,
-    readFilePrefix
+    readFilePrefix,
+    readFile
   };
 }
