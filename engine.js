@@ -1,4 +1,4 @@
-import { judgeTiming, normalizeStartingScore } from "./rhythm-core.js";
+import { judgeTiming, normalizeStartingScore, readGamepadInputs } from "./rhythm-core.js";
 import { stageData, validateChartSet } from "./charts.js";
 
 if (!validateChartSet(stageData)) throw new Error("Invalid rhythm chart data.");
@@ -22,6 +22,7 @@ let audioContext = null;
 let runtime = null;
 let previousStage = 0;
 let lastFrame = 0;
+let pressedGamepadButtons = new Set();
 
 function showScreen(id) {
   for (const screen of screens) $("#" + screen).hidden = screen !== id;
@@ -212,6 +213,7 @@ function drawFrame(timestamp) {
   const dt = Math.min(0.05, (timestamp - lastFrame) / 1000 || 0);
   lastFrame = timestamp;
   if (!runtime || $("#game-screen").hidden) return;
+  pollGamepads();
   runtime.update();
   const width = canvas.width, height = canvas.height;
   const gradient = ctx.createLinearGradient(0, 0, width, height);
@@ -283,6 +285,22 @@ function drawFrame(timestamp) {
   });
   ctx.textAlign = "start";
   void dt;
+}
+
+function pollGamepads() {
+  if (typeof navigator.getGamepads !== "function") return;
+  const pressedNow = new Set();
+
+  for (const pad of navigator.getGamepads()) {
+    if (!pad) continue;
+    for (const input of readGamepadInputs(pad)) {
+      const token = pad.index + ":" + input.buttonIndex;
+      pressedNow.add(token);
+      if (!pressedGamepadButtons.has(token)) handleKey(input.key);
+    }
+  }
+
+  pressedGamepadButtons = pressedNow;
 }
 
 function handleKey(key) {
