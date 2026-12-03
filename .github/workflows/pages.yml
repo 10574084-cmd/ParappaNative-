@@ -32,6 +32,7 @@ jobs:
           node --check tim-decoder.js
           node --check int-parser.js
           node --check disc-reader.js
+          node --check psx-exe.js
 
       - name: Run rhythm-core tests
         run: node --test
