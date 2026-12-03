@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { judgeTiming, normalizeStartingScore } from "../rhythm-core.js";
+import { judgeTiming, normalizeStartingScore, readGamepadInputs } from "../rhythm-core.js";
 import { stageData, validateChartSet } from "../charts.js";
 
 test("timing windows are symmetric before and after the beat", () => {
@@ -40,4 +40,21 @@ test("chart validation rejects duplicate IDs and invalid event keys", () => {
   assert.equal(validateChartSet([valid, { ...valid }]), false);
   assert.equal(validateChartSet([{ ...valid, events: [{ beat: 0, key: "X" }] }]), false);
   assert.equal(validateChartSet([{ ...valid, events: [{ beat: 1, key: "A" }, { beat: 1, key: "S" }] }]), false);
+});
+
+test("gamepad face buttons and D-pad map to the four rhythm inputs", () => {
+  const buttons = Array.from({ length: 16 }, () => ({ pressed: false }));
+  buttons[0].pressed = true;
+  buttons[13].pressed = true;
+  buttons[15].pressed = true;
+  assert.deepEqual(readGamepadInputs({ buttons }), [
+    { buttonIndex: 0, key: "A" },
+    { buttonIndex: 13, key: "S" },
+    { buttonIndex: 15, key: "F" }
+  ]);
+});
+
+test("gamepad reader safely handles a missing controller", () => {
+  assert.deepEqual(readGamepadInputs(null), []);
+  assert.deepEqual(readGamepadInputs({ buttons: [] }), []);
 });
