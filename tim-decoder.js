@@ -89,7 +89,7 @@ export function parseTim(source, options = {}) {
     if (rowBytes % 3 !== 0) {
       throw new Error("24-bit TIM row size is not a whole number of RGB pixel pairs.");
     }
-    width = (rowBytes / 3) * 2;
+    width = rowBytes / 3;
   }
 
   const height = image.height;
