@@ -1,8 +1,9 @@
 import { judgeTiming, normalizeStartingScore, readGamepadInputs } from "./rhythm-core.js";
 import { stageData, validateChartSet } from "./charts.js";
+import { parseTim } from "./tim-decoder.js";
 
 if (!validateChartSet(stageData)) throw new Error("Invalid rhythm chart data.");
-const screens = ["title-screen", "levels-screen", "cheats-screen", "game-screen", "results-screen"];
+const screens = ["title-screen", "levels-screen", "cheats-screen", "asset-lab-screen", "game-screen", "results-screen"];
 
 const saveKey = "parappa-native-prototype-v1";
 const saved = JSON.parse(localStorage.getItem(saveKey) || "{}");
@@ -23,6 +24,8 @@ let runtime = null;
 let previousStage = 0;
 let lastFrame = 0;
 let pressedGamepadButtons = new Set();
+let loadedTimBuffer = null;
+let loadedTimName = "";
 
 function showScreen(id) {
   for (const screen of screens) $("#" + screen).hidden = screen !== id;
@@ -333,6 +336,7 @@ document.querySelectorAll("[data-action]").forEach((button) => {
       case "practice": settings.practice = true; startGame(0, true); break;
       case "levels": buildLevelList(); showScreen("levels-screen"); break;
       case "cheats": updateSettingsUI(); showScreen("cheats-screen"); break;
+      case "asset-lab": showScreen("asset-lab-screen"); break;
       case "home": showScreen("title-screen"); break;
       case "quit": showScreen("title-screen"); break;
       case "replay": startGame(previousStage, settings.practice); break;
@@ -346,6 +350,60 @@ $("#cheat-unlock").addEventListener("change", (event) => {
   buildLevelList();
 });
 $("#cheat-practice").addEventListener("change", (event) => settings.practice = event.target.checked);
+
+async function loadTimFile(file) {
+  if (!file) return;
+  if (file.size > 32 * 1024 * 1024) {
+    $("#tim-status").textContent = "This TIM file is larger than the 32 MiB preview limit.";
+    $("#tim-status").className = "asset-status error";
+    return;
+  }
+
+  try {
+    loadedTimBuffer = await file.arrayBuffer();
+    loadedTimName = file.name;
+    renderTimPreview();
+  } catch (error) {
+    $("#tim-status").textContent = loadedTimName + ": " + error.message;
+    $("#tim-status").className = "asset-status error";
+  }
+}
+
+function renderTimPreview() {
+  if (!loadedTimBuffer) return;
+
+  try {
+    const paletteValue = Number($("#tim-palette-index").value);
+    const paletteIndex = Number.isFinite(paletteValue) ? Math.max(0, Math.floor(paletteValue)) : 0;
+    const decoded = parseTim(loadedTimBuffer, { paletteIndex });
+    const preview = $("#tim-canvas");
+    preview.width = decoded.width;
+    preview.height = decoded.height;
+    const previewContext = preview.getContext("2d");
+    const imageData = previewContext.createImageData(decoded.width, decoded.height);
+    imageData.data.set(decoded.rgba);
+    previewContext.putImageData(imageData, 0, 0);
+
+    const paletteLabel = decoded.clut ? " · CLUT " + paletteIndex : "";
+    $("#tim-status").textContent =
+      loadedTimName + " · " + decoded.width + " × " + decoded.height + " · " + decoded.modeName + paletteLabel + " · LOCAL ONLY";
+    $("#tim-status").className = "asset-status success";
+  } catch (error) {
+    const preview = $("#tim-canvas");
+    preview.width = 1;
+    preview.height = 1;
+    preview.getContext("2d").clearRect(0, 0, 1, 1);
+    $("#tim-status").textContent = loadedTimName + " · " + error.message;
+    $("#tim-status").className = "asset-status error";
+  }
+}
+
+$("#tim-file").addEventListener("change", (event) => {
+  const file = event.target.files?.[0];
+  if (file) void loadTimFile(file);
+});
+$("#tim-palette-index").addEventListener("change", renderTimPreview);
+
 $("#score-multiplier").addEventListener("change", (event) => settings.multiplier = Number(event.target.value));
 $("#score-start").addEventListener("change", (event) => {
   settings.startingScore = normalizeStartingScore(event.target.value);
