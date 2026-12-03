@@ -76,7 +76,7 @@
           <div><p class="eyebrow">Local asset inspection</p><h2>Asset lab</h2></div>
           <button class="button button-ghost" data-action="home">← BACK</button>
         </div>
-        <p class="hero-subtitle">Open one PlayStation .TIM image or an extracted PaRappaSource-style .INT resource file from your device. It is decoded in this browser tab only; the file is not uploaded or added to the public repository.</p>
+        <p class="hero-subtitle">Open a PlayStation .TIM image or .INT resource file from your device, or load an INT/TIM entry directly from Disc Browser. Data is decoded in this browser tab only; it is never uploaded or added to the public repository.</p>
         <div class="asset-toolbar">
           <label class="button button-primary file-picker">OPEN LOCAL TIM / INT
             <input id="tim-file" type="file" accept=".tim,.int,application/octet-stream">
@@ -100,7 +100,7 @@
           <div><p class="eyebrow">Local disc analysis</p><h2>Disc browser</h2></div>
           <button class="button button-ghost" data-action="home">← BACK</button>
         </div>
-        <p class="hero-subtitle">Choose the BIN or ISO file already on your device. The browser reads only the volume descriptor and directory sectors needed to list the disc structure. It does not upload the image, put it in GitHub Pages, or copy its contents to the public repository.</p>
+        <p class="hero-subtitle">Choose the BIN or ISO file already on your device. The browser indexes its directory locally; use OPEN on supported .INT/.TIM rows to read that one file into Asset Lab. Nothing is uploaded or copied to GitHub Pages.</p>
         <div class="disc-toolbar">
           <label class="button button-primary file-picker">OPEN LOCAL BIN / ISO
             <input id="disc-file" type="file" accept=".bin,.iso,.img,application/octet-stream">
@@ -119,13 +119,13 @@
         <p id="disc-results-count" class="microcopy"></p>
         <div class="disc-table-wrap">
           <table class="disc-table">
-            <thead><tr><th>PATH</th><th>TYPE</th><th>SIZE</th><th>LOGICAL SECTOR</th></tr></thead>
+            <thead><tr><th>PATH</th><th>TYPE</th><th>SIZE</th><th>LOGICAL SECTOR</th><th>ACTION</th></tr></thead>
             <tbody id="disc-file-rows">
-              <tr><td colspan="4" class="disc-empty">Select a local disc image to display its file index.</td></tr>
+              <tr><td colspan="5" class="disc-empty">Select a local disc image to display its file index.</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="microcopy">This is a read-only ISO 9660 directory inventory. It does not yet extract BIN/ISO files, decode XA/STR audio or video, or perform a full executable decompilation.</p>
+        <p class="microcopy">OPEN loads a selected .INT/.TIM file into Asset Lab in local browser memory (maximum 128 MiB). The browser does not export the file, decode XA/STR audio or video, or perform a full executable decompilation.</p>
       </section>
 
       <section id="game-screen" class="screen game-screen" hidden>
