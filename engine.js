@@ -1,13 +1,9 @@
 import { judgeTiming, normalizeStartingScore } from "./rhythm-core.js";
+import { stageData, validateChartSet } from "./charts.js";
+
+if (!validateChartSet(stageData)) throw new Error("Invalid rhythm chart data.");
 const screens = ["title-screen", "levels-screen", "cheats-screen", "game-screen", "results-screen"];
-const stageData = [
-  { name: "Session 01", detail: "Basic timing", bpm: 96, pattern: ["A", "S", "D", "F", "A", "D", "S", "F"] },
-  { name: "Session 02", detail: "Off-beat practice", bpm: 104, pattern: ["A", "A", "S", "D", "S", "F", "D", "F"] },
-  { name: "Session 03", detail: "Short phrases", bpm: 112, pattern: ["D", "S", "A", "S", "F", "D", "F", "A"] },
-  { name: "Session 04", detail: "Fast response", bpm: 120, pattern: ["F", "D", "S", "A", "D", "F", "A", "S"] },
-  { name: "Session 05", detail: "Mixed rhythm", bpm: 126, pattern: ["S", "F", "A", "D", "F", "A", "D", "S"] },
-  { name: "Session 06", detail: "Final timing test", bpm: 132, pattern: ["A", "D", "F", "S", "A", "F", "S", "D"] }
-];
+
 const saveKey = "parappa-native-prototype-v1";
 const saved = JSON.parse(localStorage.getItem(saveKey) || "{}");
 const settings = {
@@ -98,8 +94,8 @@ class RhythmRuntime {
     const audio = getAudio();
     await audio.resume();
     this.startAt = audio.currentTime + 3.0;
-    for (let i = 0; i < this.stage.pattern.length; i++) {
-      const t = this.startAt + i * this.beat;
+    for (const event of this.stage.events) {
+      const t = this.startAt + event.beat * this.beat;
       toneAt(t, 580, 0.045, 0.035);
       toneAt(t + this.beat * 0.5, 300, 0.035, 0.012);
     }
@@ -115,12 +111,13 @@ class RhythmRuntime {
   }
 
   get targetTime() {
-    return this.startAt + this.step * this.beat;
+    const event = this.stage.events[this.step];
+    return event ? this.startAt + event.beat * this.beat : Number.POSITIVE_INFINITY;
   }
 
   press(key) {
-    if (this.done || !audioContext || this.step >= this.stage.pattern.length) return;
-    const expected = this.stage.pattern[this.step];
+    if (this.done || !audioContext || this.step >= this.stage.events.length) return;
+    const expected = this.stage.events[this.step].key;
     if (key !== expected) {
       this.feedback = "WRONG KEY";
       this.feedbackUntil = audioContext.currentTime + 0.42;
@@ -151,7 +148,7 @@ class RhythmRuntime {
   update() {
     if (this.done || !audioContext || audioContext.currentTime < this.startAt) return;
     const now = audioContext.currentTime;
-    while (this.step < this.stage.pattern.length && now > this.targetTime + 0.30) {
+    while (this.step < this.stage.events.length && now > this.targetTime + 0.30) {
       if (!this.handled.has(this.step)) {
         this.handled.add(this.step);
         this.misses++;
@@ -162,7 +159,8 @@ class RhythmRuntime {
       }
       this.step++;
     }
-    if (this.step >= this.stage.pattern.length && now > this.startAt + this.stage.pattern.length * this.beat + 0.45) {
+    const lastEvent = this.stage.events[this.stage.events.length - 1];
+    if (this.step >= this.stage.events.length && now > this.startAt + (lastEvent.beat + 1) * this.beat + 0.45) {
       this.finish();
     }
   }
@@ -237,7 +235,8 @@ function drawFrame(timestamp) {
 
   const now = audioContext ? audioContext.currentTime : 0;
   const started = audioContext && now >= runtime.startAt;
-  const cue = started && runtime.step < runtime.stage.pattern.length ? runtime.stage.pattern[runtime.step] : "♪";
+  const currentEvent = runtime.stage.events[runtime.step];
+  const cue = started && currentEvent ? currentEvent.key : "♪";
   const pulse = started ? (Math.sin(now * Math.PI * 2 / runtime.beat) + 1) / 2 : 0;
   const radius = 92 + pulse * 9;
   ctx.beginPath();
@@ -264,7 +263,7 @@ function drawFrame(timestamp) {
   ctx.fillText(feedback, width / 2, 420);
   ctx.textAlign = "start";
 
-  const progress = Math.min(1, runtime.step / runtime.stage.pattern.length);
+  const progress = Math.min(1, runtime.step / runtime.stage.events.length);
   ctx.fillStyle = "rgba(255,255,255,.12)";
   ctx.fillRect(48, 476, width - 96, 8);
   ctx.fillStyle = "#68e2d1";
