@@ -8,7 +8,7 @@ An independent experiment to rebuild a rhythm-game runtime for modern browsers u
 
 The workflow at `.github/workflows/pages.yml` deploys the repository root whenever code is pushed to `main`, or when manually started from the Actions tab.
 
-In repository settings, open **Pages** and set **Source** to **GitHub Actions**. After the first successful Actions run, the site is published at:
+In repository settings, open **Pages** and set **Source** to **GitHub Actions**. The first GitHub Actions deployment completed successfully on December 3, 2026. The site is published at:
 
 `https://10574084-cmd.github.io/ParappaNative-/`
 
