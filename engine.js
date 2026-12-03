@@ -1,6 +1,7 @@
 import { judgeTiming, normalizeStartingScore, readGamepadInputs } from "./rhythm-core.js";
 import { stageData, validateChartSet } from "./charts.js";
 import { parseTim } from "./tim-decoder.js";
+import { parseIntContainer } from "./int-parser.js";
 
 if (!validateChartSet(stageData)) throw new Error("Invalid rhythm chart data.");
 const screens = ["title-screen", "levels-screen", "cheats-screen", "asset-lab-screen", "game-screen", "results-screen"];
@@ -26,6 +27,7 @@ let lastFrame = 0;
 let pressedGamepadButtons = new Set();
 let loadedTimBuffer = null;
 let loadedTimName = "";
+let loadedTimImages = [];
 
 function showScreen(id) {
   for (const screen of screens) $("#" + screen).hidden = screen !== id;
@@ -353,8 +355,8 @@ $("#cheat-practice").addEventListener("change", (event) => settings.practice = e
 
 async function loadTimFile(file) {
   if (!file) return;
-  if (file.size > 32 * 1024 * 1024) {
-    $("#tim-status").textContent = "This TIM file is larger than the 32 MiB preview limit.";
+  if (file.size > 128 * 1024 * 1024) {
+    $("#tim-status").textContent = "This asset file is larger than the 128 MiB local preview limit.";
     $("#tim-status").className = "asset-status error";
     return;
   }
@@ -362,20 +364,62 @@ async function loadTimFile(file) {
   try {
     loadedTimBuffer = await file.arrayBuffer();
     loadedTimName = file.name;
+    loadedTimImages = [];
+    const extension = file.name.toLowerCase().split(".").pop();
+
+    if (extension === "int") {
+      const container = parseIntContainer(loadedTimBuffer);
+      for (const image of container.timImages) {
+        try {
+          const decoded = parseTim(image.bytes);
+          loadedTimImages.push({
+            bytes: image.bytes,
+            label: "Block " + (image.blockIndex + 1) + " · TIM " + (image.itemIndex + 1),
+            initial: decoded
+          });
+        } catch (error) {
+          // A malformed image entry is skipped so valid siblings remain inspectable.
+        }
+      }
+      if (loadedTimImages.length === 0) {
+        throw new Error("No supported TIM images were found in type-1 INT blocks.");
+      }
+    } else {
+      const bytes = new Uint8Array(loadedTimBuffer);
+      loadedTimImages = [{ bytes, label: file.name, initial: parseTim(bytes) }];
+    }
+
+    const imageSelect = $("#tim-image-index");
+    imageSelect.replaceChildren();
+    loadedTimImages.forEach((image, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = image.label + " · " + image.initial.width + "×" + image.initial.height;
+      imageSelect.append(option);
+    });
+    imageSelect.disabled = loadedTimImages.length < 2;
+    imageSelect.value = "0";
     renderTimPreview();
   } catch (error) {
-    $("#tim-status").textContent = loadedTimName + ": " + error.message;
+    loadedTimImages = [];
+    $("#tim-image-index").replaceChildren(new Option("No images loaded", "0"));
+    $("#tim-image-index").disabled = true;
+    $("#tim-status").textContent = loadedTimName + " · " + error.message;
     $("#tim-status").className = "asset-status error";
   }
 }
 
 function renderTimPreview() {
-  if (!loadedTimBuffer) return;
+  if (loadedTimImages.length === 0) return;
 
   try {
+    const selectedIndex = Number($("#tim-image-index").value);
+    const selected = loadedTimImages[selectedIndex];
+    if (!selected) throw new Error("Selected image does not exist.");
+
     const paletteValue = Number($("#tim-palette-index").value);
     const paletteIndex = Number.isFinite(paletteValue) ? Math.max(0, Math.floor(paletteValue)) : 0;
-    const decoded = parseTim(loadedTimBuffer, { paletteIndex });
+    const decoded = parseTim(selected.bytes, { paletteIndex });
     const preview = $("#tim-canvas");
     preview.width = decoded.width;
     preview.height = decoded.height;
@@ -385,8 +429,9 @@ function renderTimPreview() {
     previewContext.putImageData(imageData, 0, 0);
 
     const paletteLabel = decoded.clut ? " · CLUT " + paletteIndex : "";
+    const sourceLabel = loadedTimName.toLowerCase().endsWith(".int") ? " · " + selected.label : "";
     $("#tim-status").textContent =
-      loadedTimName + " · " + decoded.width + " × " + decoded.height + " · " + decoded.modeName + paletteLabel + " · LOCAL ONLY";
+      loadedTimName + sourceLabel + " · " + decoded.width + " × " + decoded.height + " · " + decoded.modeName + paletteLabel + " · LOCAL ONLY";
     $("#tim-status").className = "asset-status success";
   } catch (error) {
     const preview = $("#tim-canvas");
@@ -402,6 +447,7 @@ $("#tim-file").addEventListener("change", (event) => {
   const file = event.target.files?.[0];
   if (file) void loadTimFile(file);
 });
+$("#tim-image-index").addEventListener("change", renderTimPreview);
 $("#tim-palette-index").addEventListener("change", renderTimPreview);
 
 $("#score-multiplier").addEventListener("change", (event) => settings.multiplier = Number(event.target.value));
