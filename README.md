@@ -16,6 +16,7 @@ In repository settings, open **Pages** and set **Source** to **GitHub Actions**.
 
 - `A`, `S`, `D`, `F` — hit the prompted input.
 - Arrow keys — alternate keyboard controls.
+- Gamepad — face buttons or D-pad (standard browser mapping).
 - On touch devices, use the four on-screen buttons.
 
 Audio begins after pressing Start because browsers require a user gesture before audio playback.
