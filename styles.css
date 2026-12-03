@@ -135,3 +135,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
   .file-picker { justify-content: center; }
   .palette-picker { justify-content: space-between; }
 }
+
+.image-picker { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 10px; letter-spacing: .12em; font-weight: 900; }
+.image-picker select { max-width: min(360px, 60vw); padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-light); color: var(--ink); font: inherit; font-size: 12px; letter-spacing: 0; }
+.image-picker select:disabled { opacity: .55; }
