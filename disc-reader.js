@@ -300,6 +300,19 @@ export async function inspectDiscImage(blob) {
     else countsByExtension[entry.extension || "(no extension)"] = (countsByExtension[entry.extension || "(no extension)"] || 0) + 1;
   }
 
+  async function readFilePrefix(entry, maxBytes = 2048) {
+    if (!entry || entry.isDirectory) throw new TypeError("Select a file entry, not a directory.");
+    if (entry.multiExtent || entry.interleaved) throw new Error("This file uses an unsupported extent layout.");
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 1024 * 1024) {
+      throw new RangeError("Requested file prefix must be between 1 byte and 1 MiB.");
+    }
+    const wanted = Math.min(entry.size, maxBytes);
+    if (wanted === 0) return new Uint8Array();
+    const blockCount = Math.ceil(wanted / LOGICAL_BLOCK_SIZE);
+    const blocks = await readLogicalBlocks(entry.extentLba, blockCount);
+    return blocks.subarray(0, wanted).slice();
+  }
+
   return {
     volumeLabel,
     sectorSize,
@@ -311,6 +324,7 @@ export async function inspectDiscImage(blob) {
     directoryCount,
     fileCount: files.length - directoryCount,
     countsByExtension,
-    files
+    files,
+    readFilePrefix
   };
 }
