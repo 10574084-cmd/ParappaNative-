@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111424">
+  <meta name="description" content="A native browser rhythm-game engine prototype. No emulator required.">
+  <title>PaRappa Native — Browser Engine Prototype</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./engine.js"></script>
+</head>
+<body>
+  <div class="site-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="PaRappa Native home">
+        <span class="brand-mark">PN</span>
+        <span>PARAPPA <b>NATIVE</b></span>
+      </a>
+      <span class="build-tag">NATIVE WEB ENGINE · PROTOTYPE</span>
+    </header>
+
+    <main>
+      <section id="title-screen" class="screen title-layout">
+        <div class="hero-copy">
+          <p class="eyebrow">A rhythm game rebuilt for the browser</p>
+          <h1>Keep the<br><span>beat.</span></h1>
+          <p class="hero-subtitle">A first native-runtime prototype using Canvas, Web Audio and browser input. No console emulator or ROM is loaded.</p>
+          <div class="menu-actions">
+            <button class="button button-primary" data-action="start">START SESSION <span>↗</span></button>
+            <button class="button button-secondary" data-action="levels">LEVEL SELECT</button>
+            <button class="button button-secondary" data-action="practice">PRACTICE MODE</button>
+            <button class="button button-ghost" data-action="cheats">CHEATS</button>
+          </div>
+          <p class="microcopy">Keyboard: A · S · D · F &nbsp; / &nbsp; Arrow keys also work</p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <div class="hero-disc"><div class="disc-center">♪</div></div>
+          <div class="hero-note note-one">A</div>
+          <div class="hero-note note-two">S</div>
+          <div class="hero-note note-three">D</div>
+          <div class="hero-caption">CALL<br><strong>& RESPONSE</strong></div>
+        </div>
+        <div class="prototype-notice"><span class="notice-dot"></span><span><strong>Prototype status:</strong> the original game's levels, character art, animation and soundtrack are not included yet.</span></div>
+      </section>
+
+      <section id="levels-screen" class="screen panel-screen" hidden>
+        <div class="panel-heading">
+          <div><p class="eyebrow">Choose a session</p><h2>Level select</h2></div>
+          <button class="button button-ghost" data-action="home">← BACK</button>
+        </div>
+        <div id="level-list" class="level-grid"></div>
+        <p class="microcopy">These are engine test charts, not the original game's stages.</p>
+      </section>
+
+      <section id="cheats-screen" class="screen panel-screen" hidden>
+        <div class="panel-heading">
+          <div><p class="eyebrow">Developer options</p><h2>Cheats</h2></div>
+          <button class="button button-ghost" data-action="home">← BACK</button>
+        </div>
+        <div class="cheat-list">
+          <label class="cheat-row"><span><strong>Always COOL</strong><small>Every registered hit receives a COOL rating.</small></span><input id="cheat-cool" type="checkbox"><i></i></label>
+          <label class="cheat-row"><span><strong>Unlock all test levels</strong><small>Make every prototype chart selectable.</small></span><input id="cheat-unlock" type="checkbox"><i></i></label>
+          <label class="cheat-row"><span><strong>Practice mode</strong><small>Misses do not break your combo.</small></span><input id="cheat-practice" type="checkbox"><i></i></label>
+          <div class="cheat-row score-row"><span><strong>Score multiplier</strong><small>Adjust test-session score output.</small></span><select id="score-multiplier"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select></div>
+        </div>
+        <p class="microcopy">Cheats only affect this prototype runtime. They do not modify a retail game save.</p>
+      </section>
+
+      <section id="game-screen" class="screen game-screen" hidden>
+        <div class="game-toolbar">
+          <div><p class="eyebrow">Native rhythm runtime</p><h2 id="stage-title">Session 01</h2></div>
+          <div class="game-stats"><span>SCORE <b id="score-value">000000</b></span><span>COMBO <b id="combo-value">0</b></span></div>
+          <button class="button button-ghost" data-action="quit">QUIT</button>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="game-canvas" width="960" height="540" aria-label="Rhythm game playfield"></canvas>
+          <div id="countdown" class="countdown" hidden>3</div>
+        </div>
+        <div class="input-row" aria-label="Rhythm controls">
+          <button class="pad-key" data-key="A">A</button>
+          <button class="pad-key" data-key="S">S</button>
+          <button class="pad-key" data-key="D">D</button>
+          <button class="pad-key" data-key="F">F</button>
+        </div>
+        <p class="game-hint">Tap the prompted key on the beat. Timing feedback appears above the playfield.</p>
+      </section>
+
+      <section id="results-screen" class="screen panel-screen result-screen" hidden>
+        <p class="eyebrow">Session complete</p>
+        <h2 id="result-rating">KEEP PRACTICING</h2>
+        <p class="result-score" id="result-score">000000</p>
+        <p id="result-summary" class="hero-subtitle">Your timing report will appear here.</p>
+        <div class="menu-actions result-actions">
+          <button class="button button-primary" data-action="replay">PLAY AGAIN</button>
+          <button class="button button-secondary" data-action="home">MAIN MENU</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>INDEPENDENT NATIVE-WEB ENGINE EXPERIMENT</span>
+      <span>NO EMULATOR · NO ROM EMBEDDED</span>
+    </footer>
+  </div>
+</body>
+</html>
