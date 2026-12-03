@@ -72,6 +72,11 @@ function makeLogicalDisc() {
     makeRecord({ nameBytes: [...new TextEncoder().encode("COMMON.INT;1")], extent: 22, size: 4096 })
   ]);
 
+  // Deterministic two-sector file payload, used to verify local reads and padding.
+  const payload = Uint8Array.from({ length: 4096 }, (_, index) => index % 251);
+  sectors[22].set(payload.subarray(0, 2048));
+  sectors[23].set(payload.subarray(2048));
+
   return sectors;
 }
 
@@ -134,6 +139,16 @@ test("indexes PS1-style raw Mode 2 sectors and accounts for a pregap", async () 
   assert.equal(result.directoryCount, 1);
   assert.ok(result.files.some(file => file.path === "S0/COMMON.INT" && file.size === 4096));
   assert.ok(result.files.some(file => file.path === "SYSTEM.CNF" && file.extentLba === 23));
+});
+
+test("reads a complete selected file across logical sectors", async () => {
+  const result = await inspectDiscImage(new Blob(makeLogicalDisc()));
+  const entry = result.files.find(file => file.path === "S0/COMMON.INT");
+  assert.ok(entry);
+  const extracted = await result.readFile(entry);
+  assert.equal(extracted.length, 4096);
+  assert.deepEqual(Array.from(extracted), Array.from({ length: 4096 }, (_, index) => index % 251));
+  await assert.rejects(() => result.readFile(entry, 1024), /128 MiB|larger/i);
 });
 
 test("indexes raw Mode 1 sectors", async () => {
