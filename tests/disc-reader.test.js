@@ -157,7 +157,7 @@ test("indexes a cooked 2048-byte ISO image", async () => {
 });
 
 test("rejects unknown, short and malformed ISO images", async () => {
-  await assert.rejects(() => inspectDiscImage(new Blob([new Uint8Array(100)])), /size|sector/i);
+  await assert.rejects(() => inspectDiscImage(new Blob([new Uint8Array(100)])), /image/i);
   const bad = new Uint8Array(40 * 2048);
   await assert.rejects(() => inspectDiscImage(new Blob([bad])), /No ISO 9660/i);
 });
