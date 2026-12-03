@@ -14,6 +14,7 @@ const settings = {
   unlockAll: false,
   practice: false,
   multiplier: 1,
+  startingScore: 0,
   unlocked: Math.max(1, Number(saved.unlocked) || 1)
 };
 
@@ -34,6 +35,7 @@ function updateSettingsUI() {
   $("#cheat-unlock").checked = settings.unlockAll;
   $("#cheat-practice").checked = settings.practice;
   $("#score-multiplier").value = String(settings.multiplier);
+  $("#score-start").value = String(settings.startingScore);
 }
 
 function buildLevelList() {
@@ -79,7 +81,7 @@ class RhythmRuntime {
     this.beat = 60 / this.stage.bpm;
     this.startAt = 0;
     this.step = 0;
-    this.score = 0;
+    this.score = settings.startingScore;
     this.combo = 0;
     this.maxCombo = 0;
     this.hits = 0;
@@ -198,6 +200,8 @@ function startGame(stageIndex, practice) {
   $("#score-value").textContent = "000000";
   $("#combo-value").textContent = "0";
   runtime = new RhythmRuntime(stageIndex);
+  runtime.updateStats();
+  $("#countdown").hidden = true;
   showScreen("game-screen");
   runtime.begin().catch((error) => {
     $("#result-rating").textContent = "AUDIO UNAVAILABLE";
@@ -328,6 +332,11 @@ $("#cheat-unlock").addEventListener("change", (event) => {
 });
 $("#cheat-practice").addEventListener("change", (event) => settings.practice = event.target.checked);
 $("#score-multiplier").addEventListener("change", (event) => settings.multiplier = Number(event.target.value));
+$("#score-start").addEventListener("change", (event) => {
+  const value = Number(event.target.value);
+  settings.startingScore = Number.isFinite(value) ? Math.max(0, Math.min(999999, Math.round(value))) : 0;
+  event.target.value = String(settings.startingScore);
+});
 
 updateSettingsUI();
 buildLevelList();
