@@ -434,6 +434,31 @@ async function inspectBootExecutable() {
   }
 }
 
+async function openDiscAsset(entry, button) {
+  if (!discInventory || !entry || entry.isDirectory) return;
+
+  const originalLabel = button.textContent;
+  button.disabled = true;
+  button.textContent = "READING…";
+
+  try {
+    const bytes = await discInventory.readFile(entry, 128 * 1024 * 1024);
+    const localFile = new File([bytes], entry.name, { type: "application/octet-stream" });
+    const loaded = await loadTimFile(localFile);
+    if (!loaded) throw new Error($("#tim-status").textContent || "The selected resource could not be decoded.");
+
+    loadedTimName = entry.path;
+    renderTimPreview();
+    showScreen("asset-lab-screen");
+  } catch (error) {
+    $("#disc-status").textContent = entry.path + " · " + error.message;
+    $("#disc-status").className = "asset-status error";
+  } finally {
+    button.disabled = false;
+    button.textContent = originalLabel;
+  }
+}
+
 function renderDiscInventory() {
   if (!discInventory) return;
 
@@ -446,7 +471,7 @@ function renderDiscInventory() {
   if (shown.length === 0) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
-    cell.colSpan = 4;
+    cell.colSpan = 5;
     cell.className = "disc-empty";
     cell.textContent = "No paths match this filter.";
     row.append(cell);
@@ -458,6 +483,7 @@ function renderDiscInventory() {
       const typeCell = document.createElement("td");
       const sizeCell = document.createElement("td");
       const sectorCell = document.createElement("td");
+      const actionCell = document.createElement("td");
 
       pathCell.className = "disc-path";
       pathCell.textContent = entry.path;
@@ -465,7 +491,18 @@ function renderDiscInventory() {
       sizeCell.textContent = entry.isDirectory ? "—" : formatDiscBytes(entry.size);
       sectorCell.textContent = String(entry.extentLba);
 
-      row.append(pathCell, typeCell, sizeCell, sectorCell);
+      if (!entry.isDirectory && ["INT", "TIM"].includes(entry.extension)) {
+        const openButton = document.createElement("button");
+        openButton.type = "button";
+        openButton.className = "disc-open-button";
+        openButton.textContent = "OPEN";
+        openButton.addEventListener("click", () => openDiscAsset(entry, openButton));
+        actionCell.append(openButton);
+      } else {
+        actionCell.textContent = "—";
+      }
+
+      row.append(pathCell, typeCell, sizeCell, sectorCell, actionCell);
       body.append(row);
     }
   }
@@ -516,7 +553,7 @@ $("#disc-file").addEventListener("change", async (event) => {
     $("#disc-status").className = "asset-status error";
     const row = document.createElement("tr");
     const cell = document.createElement("td");
-    cell.colSpan = 4;
+    cell.colSpan = 5;
     cell.className = "disc-empty";
     cell.textContent = "Could not index this image. Check that it is a supported BIN/ISO disc image.";
     row.append(cell);
@@ -574,12 +611,14 @@ async function loadTimFile(file) {
     imageSelect.disabled = loadedTimImages.length < 2;
     imageSelect.value = "0";
     renderTimPreview();
+    return true;
   } catch (error) {
     loadedTimImages = [];
     $("#tim-image-index").replaceChildren(new Option("No images loaded", "0"));
     $("#tim-image-index").disabled = true;
     $("#tim-status").textContent = loadedTimName + " · " + error.message;
     $("#tim-status").className = "asset-status error";
+    return false;
   }
 }
 
