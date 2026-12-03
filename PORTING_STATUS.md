@@ -10,7 +10,8 @@ The public Pages deployment now contains:
 - Timing judgement with COOL / GOOD / BAD / MISS ranges.
 - Cheats for Always COOL, unlocking test charts, practice mode, score multiplier and starting-score override.
 - Event-based test charts in `charts.js`, including support for non-uniform beat spacing.
-- A local Asset Lab that previews standard uncompressed TIM images and extracts TIM records from PaRappaSource-style INT resource blocks without uploading them.
+- A local Asset Lab that previews standard uncompressed TIM images and reads TIM records from PaRappaSource-style INT resource blocks without uploading them.
+- A Disc Browser that indexes the ISO 9660 directory tree of local 2352-byte raw BIN, 2336-byte Mode 2, or 2048-byte ISO images using small Blob slices; the full disc image is not loaded into RAM or uploaded.
 - A TIM decoder for 4-bit/8-bit CLUT, 15-bit direct and 24-bit direct images, with tests.
 - Unit tests for timing judgement, score clamping and chart validation.
 - GitHub Actions deployment to GitHub Pages, with JavaScript syntax checks and `node --test`.
@@ -31,11 +32,15 @@ See [docs/REVERSE_ENGINEERING.md](./docs/REVERSE_ENGINEERING.md) for source-tree
 
 1. **Native web foundation — in place:** page layout, Canvas renderer, Web Audio timing, input, scoring, progression and cheats.
 2. **Chart model — in place for prototype charts:** event-based chart schema with validation and non-uniform beat positions. This does not claim to reproduce the original game's internal chart format.
-3. **Asset/data parsing — partial:** individual uncompressed TIM images can be decoded locally; TIM records can be extracted from type-1 INT blocks. BIN/ISO filesystem extraction, compressed/mixed TIMs, and other asset formats remain unimplemented.
+3. **Asset/data parsing — partial:** individual uncompressed TIM images can be decoded locally; type-1 INT blocks can be indexed for TIM records; and the BIN/ISO directory tree can be indexed locally. File extraction, compressed/mixed TIMs, and other asset formats remain unimplemented.
 4. **Rendering and animation — not yet implemented:** rebuild TIM/palette/sprite handling for Canvas or WebGL, then add original animation state.
 5. **Scene/level scripting — not yet implemented:** reconstruct the per-stage logic and response state machine.
 6. **Audio — placeholder only:** replace generated test clicks with a browser audio pipeline once relevant formats and authorized reference data have been understood.
 7. **HD/widescreen validation — partial:** the web layout uses a responsive 16:9 canvas, but no original level scenes are rendered yet.
+
+## Decompilation boundary
+
+The Disc Browser is a filesystem indexer, not a decompiler. It identifies file paths, extents and sizes but does not disassemble the commercial executable or publish its code/assets. The public PaRappaSource project supplies partial reverse-engineered C source and format clues; the native browser project must implement compatible behavior as original web code. The currently checked-in PaRappaSource tree still lacks most scene overlays.
 
 ## Distribution boundary
 
