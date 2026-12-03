@@ -30,6 +30,7 @@ jobs:
           node --check rhythm-core.js
           node --check charts.js
           node --check tim-decoder.js
+          node --check int-parser.js
 
       - name: Run rhythm-core tests
         run: node --test
