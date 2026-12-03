@@ -24,6 +24,9 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
+      - name: Validate JavaScript syntax
+        run: node --check engine.js
+
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v4
         with:
