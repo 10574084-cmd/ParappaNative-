@@ -50,3 +50,10 @@ That output is not HTML, JavaScript or WebAssembly. A native browser port must r
 ## Current boundary
 
 The deployed page is an original browser rhythm-engine prototype. It is not yet a faithful port of the original campaign, animations, characters, video or soundtrack. No emulator is used and no commercial disc image is embedded in the Pages site.
+
+
+## Mapping a local disc image
+
+The browser-side Disc Browser reads ISO 9660 metadata and directory sectors from a local BIN/ISO file. It can list names and extents for paths already described by the project's build metadata, but it does not publish disc contents or decompile the retail executable. The directory inventory is a map for later format analysis and original web-runtime implementation.
+
+The checked-in PaRappaSource boot code's CD reader identifies block types for TIM image data, VAB sound-bank data, memory payloads and a terminator. This helps explain the resource-loading architecture, but it is not the missing scene logic itself. The native port must rebuild the needed behavior with original browser code and use assets only where their use and distribution are authorized.
