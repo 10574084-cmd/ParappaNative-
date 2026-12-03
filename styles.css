@@ -151,6 +151,9 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
 .disc-table th { position: sticky; top: 0; z-index: 1; background: #252b46; color: var(--cyan); font-size: 9px; letter-spacing: .12em; padding: 12px; }
 .disc-table td { padding: 10px 12px; border-top: 1px solid var(--line); color: var(--muted); }
 .disc-table td.disc-path { color: var(--ink); overflow-wrap: anywhere; min-width: 190px; }
+.disc-open-button { padding: 7px 10px; border: 1px solid rgba(104,226,209,.32); border-radius: 8px; background: rgba(104,226,209,.08); color: var(--cyan); font: 900 9px system-ui; letter-spacing: .08em; cursor: pointer; white-space: nowrap; }
+.disc-open-button:hover { background: rgba(104,226,209,.16); }
+.disc-open-button:disabled { opacity: .5; cursor: wait; }
 .disc-table tr:hover td { background: rgba(104,226,209,.04); }
 .disc-empty { text-align: center; padding: 28px !important; color: var(--muted) !important; }
 @media (max-width: 760px) {
