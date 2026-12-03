@@ -34,7 +34,7 @@ These settings affect only this browser prototype.
 
 The public [PaRappaSource decompilation](https://github.com/cuckydev/PaRappaSource) is PlayStation-oriented C code. Its build instructions require disc data extracted from a user's own copy. The repository links PS1 system libraries and contains hard-coded overlay entry points for multiple scenes; most scene implementations are not present in its checked-in source tree. It therefore cannot simply be compiled into a web page.
 
-See [PORTING_STATUS.md](./PORTING_STATUS.md) for the current milestones and [docs/REVERSE_ENGINEERING.md](./docs/REVERSE_ENGINEERING.md) for the source-code findings.
+See [PORTING_STATUS.md](./PORTING_STATUS.md) for milestones, [docs/REVERSE_ENGINEERING.md](./docs/REVERSE_ENGINEERING.md) for the source-code findings, and [docs/CHART_FORMAT.md](./docs/CHART_FORMAT.md) for the prototype chart schema.
 
 ## Asset policy
 
