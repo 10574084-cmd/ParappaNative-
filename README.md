@@ -18,7 +18,7 @@ In repository settings, open **Pages** and set **Source** to **GitHub Actions**.
 - Arrow keys — alternate keyboard controls.
 - Gamepad — face buttons or D-pad (standard browser mapping).
 - On touch devices, use the four on-screen buttons.
-- **Asset Lab** — inspect a local uncompressed `.TIM` image in the browser; files are not uploaded.
+- **Asset Lab** — inspect a local uncompressed `.TIM` image or extracted `.INT` resource file in the browser; files are not uploaded.
 
 Audio begins after pressing Start because browsers require a user gesture before audio playback.
 
