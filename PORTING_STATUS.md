@@ -10,6 +10,8 @@ The public Pages deployment now contains:
 - Timing judgement with COOL / GOOD / BAD / MISS ranges.
 - Cheats for Always COOL, unlocking test charts, practice mode, score multiplier and starting-score override.
 - Event-based test charts in `charts.js`, including support for non-uniform beat spacing.
+- A local Asset Lab that previews standard uncompressed TIM images without uploading them.
+- A TIM decoder for 4-bit/8-bit CLUT, 15-bit direct and 24-bit direct images, with tests.
 - Unit tests for timing judgement, score clamping and chart validation.
 - GitHub Actions deployment to GitHub Pages, with JavaScript syntax checks and `node --test`.
 
@@ -23,13 +25,13 @@ The startup path calls `App_Init()` and `App_Loop()`. Initialization uses PlaySt
 
 The scene dispatch table has nine scene slots, but only scene 0 has ordinary source functions in the checked-in tree; the remaining slots are hard-coded overlay addresses. The checked-in scene 0 functions are diagnostic stubs. The original Makefile targets a little-endian MIPS PlayStation executable and overlay binaries using PS1 SDK libraries.
 
-See [docs/REVERSE_ENGINEERING.md](./docs/REVERSE_ENGINEERING.md) for the detailed source-tree notes.
+See [docs/REVERSE_ENGINEERING.md](./docs/REVERSE_ENGINEERING.md) for source-tree notes and [docs/TIM_DECODER.md](./docs/TIM_DECODER.md) for the current image decoder.
 
 ## Browser reconstruction milestones
 
 1. **Native web foundation — in place:** page layout, Canvas renderer, Web Audio timing, input, scoring, progression and cheats.
 2. **Chart model — in place for prototype charts:** event-based chart schema with validation and non-uniform beat positions. This does not claim to reproduce the original game's internal chart format.
-3. **Asset/data parsing — not yet implemented:** document supported disc-extracted file formats and create parsers for locally supplied data the user is authorized to use.
+3. **Asset/data parsing — partial:** individual uncompressed TIM images can be decoded locally; extraction from BIN/ISO containers, compressed/mixed TIMs, and other asset formats remain unimplemented.
 4. **Rendering and animation — not yet implemented:** rebuild TIM/palette/sprite handling for Canvas or WebGL, then add original animation state.
 5. **Scene/level scripting — not yet implemented:** reconstruct the per-stage logic and response state machine.
 6. **Audio — placeholder only:** replace generated test clicks with a browser audio pipeline once relevant formats and authorized reference data have been understood.
