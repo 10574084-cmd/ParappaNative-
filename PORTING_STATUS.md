@@ -6,7 +6,7 @@ The public Pages deployment now contains:
 - A responsive title menu and level-selection screen.
 - A native Canvas 2D playfield (no emulator).
 - Web Audio-generated metronome/cue tones, scheduled against the AudioContext clock.
-- Keyboard controls (A/S/D/F and arrow-key alternatives) plus touch buttons.
+- Keyboard controls (A/S/D/F and arrow-key alternatives), standard Gamepad API face buttons / D-pad, and touch buttons.
 - Timing judgement with COOL / GOOD / BAD / MISS ranges.
 - Cheats for Always COOL, unlocking test charts, practice mode, score multiplier and starting-score override.
 - Event-based test charts in `charts.js`, including support for non-uniform beat spacing.
