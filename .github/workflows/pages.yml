@@ -28,6 +28,7 @@ jobs:
         run: |
           node --check engine.js
           node --check rhythm-core.js
+          node --check charts.js
 
       - name: Run rhythm-core tests
         run: node --test
