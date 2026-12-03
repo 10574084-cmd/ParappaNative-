@@ -158,3 +158,9 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
   .disc-filter-label { min-width: 0; }
   .disc-table { min-width: 540px; }
 }
+
+.exe-meta-panel { margin: 14px 0; padding: 16px; border: 1px solid rgba(104,226,209,.24); border-radius: 14px; background: rgba(104,226,209,.035); }
+.exe-meta-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 10px; letter-spacing: .12em; }
+.exe-meta-heading strong { color: var(--cyan); }
+.exe-meta-heading span { color: var(--muted); font-size: 8px; }
+#exe-meta-output { margin: 12px 0 0; padding: 12px; border-radius: 9px; background: rgba(8,11,22,.5); color: var(--ink); font: 11px/1.8 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
