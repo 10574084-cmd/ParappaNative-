@@ -1,3 +1,4 @@
+import { judgeTiming, normalizeStartingScore } from "./rhythm-core.js";
 const screens = ["title-screen", "levels-screen", "cheats-screen", "game-screen", "results-screen"];
 const stageData = [
   { name: "Session 01", detail: "Basic timing", bpm: 96, pattern: ["A", "S", "D", "F", "A", "D", "S", "F"] },
@@ -128,10 +129,7 @@ class RhythmRuntime {
     if (this.handled.has(this.step)) return;
     const delta = audioContext.currentTime - this.targetTime;
     const absolute = Math.abs(delta);
-    const rating = settings.alwaysCool ? "COOL" :
-      absolute <= 0.105 ? "COOL" :
-      absolute <= 0.19 ? "GOOD" :
-      absolute <= 0.29 ? "BAD" : "MISS";
+    const rating = judgeTiming(delta, settings.alwaysCool);
 
     this.handled.add(this.step);
     this.lastHitKey = key;
@@ -333,8 +331,7 @@ $("#cheat-unlock").addEventListener("change", (event) => {
 $("#cheat-practice").addEventListener("change", (event) => settings.practice = event.target.checked);
 $("#score-multiplier").addEventListener("change", (event) => settings.multiplier = Number(event.target.value));
 $("#score-start").addEventListener("change", (event) => {
-  const value = Number(event.target.value);
-  settings.startingScore = Number.isFinite(value) ? Math.max(0, Math.min(999999, Math.round(value))) : 0;
+  settings.startingScore = normalizeStartingScore(event.target.value);
   event.target.value = String(settings.startingScore);
 });
 
